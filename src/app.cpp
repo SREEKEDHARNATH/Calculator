@@ -3,6 +3,7 @@
 #include "SDL_events.h"
 #include "SDL_render.h"
 #include "SDL_video.h"
+#include "api.hpp"
 #include "listeners.hpp"
 #include <iostream>
 #include "SDL_image.h"
@@ -19,6 +20,7 @@ void cRun(){
         return;
     }
 
+    cImage img(255,0,0);
     SDL_Event e;
     bool running=true;
     SDL_ShowWindow(window);
@@ -51,6 +53,7 @@ void cRun(){
         }
         
         SDL_RenderClear(renderer);
+        img.draw();
         SDL_RenderPresent(renderer);
 
         cKU();
