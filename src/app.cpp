@@ -1,6 +1,8 @@
 #include "app.hpp"
 #include "SDL.h"
 #include "SDL_events.h"
+#include "SDL_keyboard.h"
+#include "SDL_keycode.h"
 #include "SDL_rect.h"
 #include "SDL_render.h"
 #include "SDL_video.h"
@@ -15,12 +17,20 @@
 SDL_Window* window=NULL;
 SDL_Renderer* renderer=NULL;
 
+struct button{
+    SDL_KeyCode k;
+    cImage i;
+};
 class calculator{
     cSound s;
     cImage calc;
-    cImage nums[10];
-    cImage operations[4];
-    cImage equals;
+    button nums[10];
+    button operations[4];
+    button equals;
+
+    void onPress(button& b){
+        std::cout << "Pressed:- " << SDL_GetScancodeName(SDL_GetScancodeFromKey(b.k)) << "\n";
+    }
     public:
         calculator(){
             s.set("assets/sounds/click.mp3");
@@ -29,66 +39,92 @@ class calculator{
             int w=gap;
             int h=256+gap;
             for (int i=1;i<10;i++){
-                nums[i].set(std::format("assets/images/{}.png",i).c_str());
-                nums[i].r.x=w;
-                nums[i].r.y=h;
-                w+=nums[i].r.w+gap;
-                if ((w+(2*(nums[i].r.w+gap))) > cGetW()){
+                nums[i].i.set(std::format("assets/images/{}.png",i).c_str());
+                nums[i].i.r.x=w;
+                nums[i].i.r.y=h;
+                w+=nums[i].i.r.w+gap;
+                if ((w+(2*(nums[i].i.r.w+gap))) > cGetW()){
                     w=gap;
-                    h+=nums[i].r.h+gap;
+                    h+=nums[i].i.r.h+gap;
                 }
+                nums[i].k=(SDL_KeyCode)(i+48);
             }
             w=96;
-            nums[0].set(std::format("assets/images/{}.png",0).c_str());
-            nums[0].r.x=w;
-            nums[0].r.y=h;
+            nums[0].i.set(std::format("assets/images/{}.png",0).c_str());
+            nums[0].i.r.x=w;
+            nums[0].i.r.y=h;
+            nums[0].k=SDLK_0;
             w=300;
             h=256+gap+64+gap;
-            operations[0].set("assets/images/+.png");
-            operations[0].r.x=w;
-            operations[0].r.y=h-64-gap;
+            operations[0].i.set("assets/images/+.png");
+            operations[0].i.r.x=w;
+            operations[0].i.r.y=h-64-gap;
 
-            equals.set("assets/images/=.png");
-            equals.r.x=w+64+gap;
-            equals.r.y=h+gap;
+            equals.i.set("assets/images/=.png");
+            equals.i.r.x=w+64+gap;
+            equals.i.r.y=h+gap;
 
-            operations[1].set("assets/images/-.png");
-            operations[2].set("assets/images/x.png");
-            operations[3].set("assets/images/div.png");
+            operations[1].i.set("assets/images/-.png");
+            operations[2].i.set("assets/images/x.png");
+            operations[3].i.set("assets/images/div.png");
             
             for (int i=1;i<4;i++){
-                operations[i].r.x=w;
-                operations[i].r.y=h;
-                w+=operations[i].r.w+gap;
+                operations[i].i.r.x=w;
+                operations[i].i.r.y=h;
+                w+=operations[i].i.r.w+gap;
                 w=300;
-                h+=operations[i].r.h+gap;
+                h+=operations[i].i.r.h+gap;
             }
+
+            operations[0].k=SDLK_EQUALS;
+            operations[1].k=SDLK_MINUS;
+            operations[2].k=SDLK_ASTERISK;
+            operations[3].k=SDLK_SLASH;
+            equals.k=SDLK_RETURN;
         }
         void update(){
             SDL_Rect mouse = {cMGetX(),cMGetY(),1,1};
+            bool shift = cKIsDo(SDLK_LSHIFT) || cKIsDo(SDLK_RSHIFT);
             for (auto& i : nums){
-                if (SDL_HasIntersection(&i.r, &mouse) && cMIsPr(1)){
-                    s.play();   
+                if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (!shift && cKIsPr(i.k))){
+                    s.play();
+                    onPress(i);
                 }
             }
             for (auto& i : operations){
-                if (SDL_HasIntersection(&i.r, &mouse) && cMIsPr(1)){
-                    s.play();   
+                if (i.k==SDLK_EQUALS){
+                    if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (shift && cKIsPr(i.k))){
+                        s.play();
+                        onPress(i);
+                    }
+                }
+                else if (i.k==SDLK_ASTERISK){
+                    if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (shift && cKIsPr(SDLK_8))){
+                        s.play();
+                        onPress(i);
+                    }
+                }
+                else {
+                    if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (!shift && cKIsPr(i.k))){
+                        s.play();
+                        onPress(i);
+                    }
                 }
             }
-            if (SDL_HasIntersection(&equals.r, &mouse) && cMIsPr(1)){
-                s.play();   
+            if ((SDL_HasIntersection(&equals.i.r, &mouse) && cMIsPr(1))  || cKIsPr(equals.k)){
+                s.play();
+                onPress(equals);
             }
         }
         void draw(){
             calc.draw();
             for (auto& i : nums){
-                i.draw();
+                i.i.draw();
             }
             for (auto& i : operations){
-                i.draw();
+                i.i.draw();
             }
-            equals.draw();
+            equals.i.draw();
         }
 };
 bool cInit();

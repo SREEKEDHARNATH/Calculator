@@ -46,7 +46,7 @@ class cText{
 class cSound{
     std::shared_ptr<Mix_Chunk> ptr;
     Uint64 start=0;
-    const float wait=0.2;
+    const float wait=0.1;
     public:
         int vol=100;
         cSound();
