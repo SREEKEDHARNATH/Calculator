@@ -84,6 +84,9 @@ float cMGetScrlX(){
 float cMGetScrlY(){
     return scrly;
 }
+SDL_Rect cMGetRect(){
+    return {cMGetX(),cMGetY(),1,1};
+}
 void cMU(){
     for (int i=0;i<3;i++){
         prvbuttons[i]=buttons[i];

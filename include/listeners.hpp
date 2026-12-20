@@ -1,6 +1,7 @@
 #pragma once
 #include "SDL_events.h"
 #include "SDL_keycode.h"
+#include "SDL_rect.h"
 #include "SDL_scancode.h"
 
 void cKReg(SDL_KeyboardEvent k);
@@ -19,4 +20,5 @@ int cMGetX();
 int cMGetY();
 float cMGetScrlX();
 float cMGetScrlY();
+SDL_Rect cMGetRect();
 void cMU();

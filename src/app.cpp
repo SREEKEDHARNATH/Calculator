@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "SDL.h"
+#include "SDL_clipboard.h"
 #include "SDL_events.h"
 #include "SDL_keyboard.h"
 #include "SDL_keycode.h"
@@ -104,6 +105,13 @@ class calculator{
             }
         }
     }
+    void clear(cFont& f){
+        t.set(f," ");
+        firstnum="";
+        secondnum="";
+        modst="";
+        mod=(SDL_KeyCode)0;
+    }
     public:
         calculator(){
             t.r.x=20;
@@ -175,17 +183,13 @@ class calculator{
         }
         void update(cFont& f){
             bool ctrl = cKIsDo(SDLK_LCTRL) || cKIsDo(SDLK_RCTRL);
-            if (cKIsPr(SDLK_c) || (ctrl && cKIsPr(SDLK_BACKSPACE))){
+            if ((!ctrl && cKIsPr(SDLK_c)) || (ctrl && cKIsPr(SDLK_BACKSPACE))){
                 if (!firstnum.empty()){
                     s.play();
-                    t.set(f," ");
-                    firstnum="";
-                    secondnum="";
-                    modst="";
-                    mod=(SDL_KeyCode)0;
+                    clear(f);
                 }
             }
-            SDL_Rect mouse = {cMGetX(),cMGetY(),1,1};
+            SDL_Rect mouse = cMGetRect();
             bool shift = cKIsDo(SDLK_LSHIFT) || cKIsDo(SDLK_RSHIFT);
             for (auto& i : nums){
                 if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (!shift && cKIsPr(i.k))){
@@ -242,11 +246,24 @@ class calculator{
                     }
                 }
             }
+            if (ctrl && cKIsPr(SDLK_c)){
+                SDL_SetClipboardText(t.get().c_str());
+            }
+            else if (ctrl && cKIsPr(SDLK_v)){
+                std::string sss = std::string(t.get()+SDL_GetClipboardText());
+                if (!sss.empty()){
+                    t.set(f,sss.c_str());
+                }
+            }
+            else if (ctrl && cKIsPr(SDLK_x)){
+                SDL_SetClipboardText(t.get().c_str());
+                clear(f);
+            }
         }
         void draw(){
             calc.draw();
             t.draw();
-            SDL_Rect mouse = {cMGetX(),cMGetY(),1,1};
+            SDL_Rect mouse = cMGetRect();
             for (int i=0;i<10;i++){
                 b_nums[i].i.r=nums[i].i.r;
                 if (SDL_HasIntersection(&mouse, &nums[i].i.r) || cKIsPr(nums[i].k)){
@@ -282,6 +299,9 @@ void cRun(){
     }
 
     cFont f("assets/fonts/font.ttf");
+    cImage shutdown("assets/images/shutdown.png");
+    shutdown.r.x=cGetW()-shutdown.r.w-16;
+    shutdown.r.y=70;
     calculator calc;
     SDL_Event e;
     bool running=true;
@@ -309,13 +329,18 @@ void cRun(){
                     break;
             }
         }
-
-        if (cKIsPr(SDLK_ESCAPE)){
+        SDL_Rect mouse = cMGetRect();
+        bool ctrl = cKIsDo(SDLK_LCTRL) || cKIsDo(SDLK_RCTRL);
+        if (cKIsPr(SDLK_ESCAPE) || cKIsPr(SDLK_p) || (ctrl && (cKIsPr(SDLK_q) || cKIsPr(SDLK_w)))){
             running=false;
+        }
+        if (SDL_HasIntersection(&mouse, &shutdown.r) && cMIsPr(1)){
+            running = false;
         }
         calc.update(f);
         SDL_RenderClear(renderer);
         calc.draw();
+        shutdown.draw();
         SDL_RenderPresent(renderer);
 
         cKU();
