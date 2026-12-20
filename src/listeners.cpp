@@ -62,7 +62,7 @@ void cMReg(SDL_MouseButtonEvent b){
 }
 bool cMIsPr(int b){
     if (b > 0 && b < 4){
-        return buttons[b-1] && prvbuttons[b-1];
+        return buttons[b-1] && !prvbuttons[b-1];
     }
     return false;
 }
