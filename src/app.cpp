@@ -68,29 +68,36 @@ class calculator{
         else {
             if (!firstnum.empty()){
                 if (!(mod != (SDL_KeyCode)0 && secondnum.empty())){
-                    auto first = std::stof(firstnum);
+                    std::string st = "";
+                    auto first = std::stod(firstnum);
                     if (!secondnum.empty()){
-                        int second = std::stoi(secondnum);
+                        auto second = std::stoll(secondnum);
                         if (modst == "+"){
-                            std::cout << first+second << "\n";
+                            st = std::format("{:.0f}",first+second);
                         }
                         else if (modst == "-"){
-                            std::cout << first-second << "\n";
+                            st = std::format("{:.0f}",first-second);
                         }
                         else if (modst == "*"){
-                            std::cout << first*second << "\n";
+                            st = std::format("{:.0f}",first*second);
                         }
                         else if (modst == "/"){
                             if (second){
-                                std::cout << std::format("{:.3f}",first/second) << "\n";
+                                st = std::format("{:.4f}",first/second);
                             }
                             else {
-                                std::cout << "Can't divide by 0\n";
+                                st = "Can't divide by 0";
                             }
                         }
                     }
                     else {
-                        std::cout << first << "\n";
+                        st = std::format("{:.0f}",first);
+                    }
+                    auto tt = t.get();
+                    if (tt.find("=") == tt.npos){
+                        auto ans = std::string(firstnum+modst+secondnum+" = "+st);
+                        t.set(f,ans.c_str());
+                        std::cout << "Answer:- " << ans << "\n";
                     }
                     
                 }
@@ -167,7 +174,8 @@ class calculator{
             b_equals.i.r=equals.i.r;
         }
         void update(cFont& f){
-            if (cKIsPr(SDLK_c)){
+            bool ctrl = cKIsDo(SDLK_LCTRL) || cKIsDo(SDLK_RCTRL);
+            if (cKIsPr(SDLK_c) || (ctrl && cKIsPr(SDLK_BACKSPACE))){
                 if (!firstnum.empty()){
                     s.play();
                     t.set(f," ");
@@ -207,7 +215,11 @@ class calculator{
 
             if (cKIsPr(SDLK_BACKSPACE)){
                 bool changed=false;
-                if (!secondnum.empty()){
+                auto tt = t.get();
+                if (tt.find("=") != tt.npos){
+                    changed=true;
+                }
+                else if (!secondnum.empty()){
                     secondnum=secondnum.substr(0,secondnum.size()-1);
                     changed=true;
                 }
