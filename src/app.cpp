@@ -6,9 +6,12 @@
 #include "SDL_keycode.h"
 #include "SDL_rect.h"
 #include "SDL_render.h"
+#include "SDL_timer.h"
 #include "SDL_video.h"
 #include "api.hpp"
 #include "listeners.hpp"
+#include <chrono>
+#include <ctime>
 #include <iostream>
 #include "SDL_image.h"
 #include "SDL_ttf.h"
@@ -294,17 +297,28 @@ class calculator{
 bool cInit();
 void cRun(){
     if (!cInit()){
+        #ifdef WARN
         std::cerr << "Error:- " << SDL_GetError() << "\n";
+        #endif
         return;
     }
 
     cFont f("assets/fonts/font.ttf");
+    cFont fo("assets/fonts/font.ttf",20);
     cImage shutdown("assets/images/shutdown.png");
     shutdown.r.x=cGetW()-shutdown.r.w-16;
     shutdown.r.y=70;
     calculator calc;
     SDL_Event e;
     bool running=true;
+
+    cText time;
+    auto tt = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    time.set(fo,std::ctime(&tt));
+    time.r.y=60;
+    time.r.x=10;
+
+    Uint64 start=SDL_GetTicks64();
     SDL_ShowWindow(window);
     
     while (running){
@@ -329,6 +343,11 @@ void cRun(){
                     break;
             }
         }
+        if ((SDL_GetTicks64()-start) > 1000){
+            tt = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+            time.set(fo,std::ctime(&tt));
+            start=SDL_GetTicks64();
+        }
         SDL_Rect mouse = cMGetRect();
         bool ctrl = cKIsDo(SDLK_LCTRL) || cKIsDo(SDLK_RCTRL);
         if (cKIsPr(SDLK_ESCAPE) || cKIsPr(SDLK_p) || (ctrl && (cKIsPr(SDLK_q) || cKIsPr(SDLK_w)))){
@@ -341,6 +360,7 @@ void cRun(){
         SDL_RenderClear(renderer);
         calc.draw();
         shutdown.draw();
+        time.draw();
         SDL_RenderPresent(renderer);
 
         cKU();

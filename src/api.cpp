@@ -7,8 +7,10 @@
 #include "SDL_timer.h"
 #include "SDL_ttf.h"
 #include "app.hpp"
-#include <iostream>
 #include <memory>
+#ifdef WARN
+#include <iostream>
+#endif
 
 cImage::cImage(){
 
@@ -25,7 +27,9 @@ cImage::cImage(SDL_Texture* t,bool autoS){
 void cImage::set(const char* name,bool autoS){
     auto t = IMG_LoadTexture(cGetRenderer(), name);
     if (!t){
+        #ifdef WARN
         std::cerr << IMG_GetError() << "\n";
+        #endif
         return;
     }
     ptr.reset(t, SDL_DestroyTexture);
@@ -37,7 +41,9 @@ void cImage::set(const char* name,bool autoS){
 void cImage::set(Uint8 re,Uint8 g,Uint8 b,bool autoS){
     auto surf = SDL_CreateRGBSurface(0,32,32,32,0,0,0,0);
     if (!surf){
+        #ifdef WARN
         std::cerr << SDL_GetError() << "\n";
+        #endif
         return;
     }
     auto colour = SDL_MapRGB(surf->format, re,g,b);
@@ -47,7 +53,9 @@ void cImage::set(Uint8 re,Uint8 g,Uint8 b,bool autoS){
     SDL_FreeSurface(surf);
 
     if (!t){
+        #ifdef WARN
         std::cerr << SDL_GetError() << "\n";
+        #endif
         return;
     }
 
@@ -70,9 +78,11 @@ void cImage::autoset(bool nocout){
     if (get().get()){
         SDL_QueryTexture(get().get(), NULL,NULL,&r.w,&r.h);
         if (!nocout){
+            #ifdef WARN
             if (r.w > cGetW() || r.h > cGetH()){
                 std::cerr << "Image overlaps screen boundaries\n";
             }
+            #endif
         }
     }
 }
@@ -98,13 +108,17 @@ cFont::cFont(const char* name,int ptsize){
 }
 void cFont::set(const char* name,int ptsize){
     if (ptsize < 1){
+        #ifdef WARN
         std::cerr << "Font size cannot be 0 or negative\n";
+        #endif
         return;
     }
     auto f = TTF_OpenFont(name, ptsize);
 
     if (!f){
-        std::cerr << TTF_GetError() << "\n";
+        #ifdef WARN
+        std::cerr << SDL_GetError() << "\n";
+        #endif
         return;
     }
 
@@ -122,29 +136,39 @@ cText::cText(cFont& f,const char* t,SDL_Color color){
 }
 void cText::set(cFont& f,const char* t,SDL_Color color){
     if (!f.get().get()){
+        #ifdef WARN
         std::cerr << "Invalid font\n";
+        #endif
         return;
     }
     auto st = std::string(t);
     if (st.empty()){
+        #ifdef WARN
         std::cerr << "Text Can't be empty\n";
+        #endif
         return;
     }
+    #ifdef TWARN
     for (auto s : {'\a','\b','\f','\n','\r','\t','\v'}){
         if (st.find(s) != st.npos){
             std::cerr << "Text contains \\ sequences so it will not render correctly\n";
             break;
         }
     }
+    #endif
     auto surf = TTF_RenderUTF8_Blended(f.get().get(), t, color);
     if (!surf){
-        std::cerr << TTF_GetError() << "\n";
+        #ifdef WARN
+        std::cerr << SDL_GetError() << "\n";
+        #endif
         return;
     }
     auto tex = SDL_CreateTextureFromSurface(cGetRenderer(), surf);
     SDL_FreeSurface(surf);
     if (!tex){
+        #ifdef WARN
         std::cerr << SDL_GetError() << "\n";
+        #endif
         return;
     }
     i.set(tex,false);
@@ -152,7 +176,9 @@ void cText::set(cFont& f,const char* t,SDL_Color color){
     r=i.r;
     txt=t;
     if (r.w > cGetW() || r.h > cGetH()){
+        #ifdef WARN
         std::cerr << "Text overlaps screen boundaries\n";
+        #endif
     }
 }
 void cText::draw(){
@@ -172,13 +198,17 @@ cSound::cSound(const char* name){
 void cSound::set(const char* name){
     auto m = Mix_LoadWAV(name);
     if (!m){
-        std::cerr << Mix_GetError() << "\n";
+        #ifdef WARN
+        std::cerr << SDL_GetError() << "\n";
+        #endif
         return;
     }
     auto mu = Mix_LoadMUS(name);
     if (mu){
         if (Mix_MusicDuration(mu) > 30){
+            #ifdef WARN
             std::cerr << "Too much length for sound this is not recommended\n";
+            #endif
         }
         Mix_FreeMusic(mu);
     }

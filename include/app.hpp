@@ -1,4 +1,5 @@
 #pragma once
+#define WARN
 #include "SDL_render.h"
 #include "SDL_video.h"
 
