@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SDL_render.h"
+#include "SDL_ttf.h"
 #include <memory>
 class cImage{
     std::shared_ptr<SDL_Texture> ptr;
@@ -17,4 +18,13 @@ class cImage{
         void draw();
 
         std::shared_ptr<SDL_Texture> get();
+};
+
+class cFont{
+    std::shared_ptr<TTF_Font> ptr;
+    public:
+        cFont();
+        cFont(const char* name,int ptsize=32);
+        void set(const char* name,int ptsize=32);
+        std::shared_ptr<TTF_Font> get();
 };

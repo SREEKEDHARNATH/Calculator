@@ -20,6 +20,7 @@ void cRun(){
         return;
     }
 
+    cFont font("assets/fonts/font.ttf");
     cImage img(255,0,0);
     SDL_Event e;
     bool running=true;
