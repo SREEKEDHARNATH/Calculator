@@ -13,6 +13,7 @@
 #include "SDL_ttf.h"
 #include "SDL_mixer.h"
 #include <format>
+#include <string>
 
 SDL_Window* window=NULL;
 SDL_Renderer* renderer=NULL;
@@ -33,21 +34,67 @@ class calculator{
     button b_operations[4];
     button b_equals;
 
+    std::string firstnum,secondnum,modst;
+    SDL_KeyCode mod=(SDL_KeyCode)0;
+
     void onPress(cFont& f,button& b){
+        s.play();
         if (b.k >= SDLK_0 && b.k <= SDLK_9){
-            t.set(f,std::string(t.get()+SDL_GetScancodeName(SDL_GetScancodeFromKey(b.k))).c_str());
+            if (mod == (SDL_KeyCode)0){
+                firstnum+=std::string(SDL_GetScancodeName(SDL_GetScancodeFromKey(b.k)));
+            }
+            else {
+                secondnum+=std::string(SDL_GetScancodeName(SDL_GetScancodeFromKey(b.k)));
+            }
         }
-        else if (b.k == SDLK_EQUALS){
-            t.set(f,std::string(t.get()+"+").c_str());
+        else if (b.k != SDLK_RETURN){
+            mod=b.k;
+            if (mod == SDLK_EQUALS){
+                modst="+";
+            }
+            else if (mod == SDLK_MINUS){
+                modst="-";
+            }
+            else if (mod == SDLK_ASTERISK){
+                modst="*";
+            }
+            else if (mod == SDLK_SLASH){
+                modst="/";
+            }
         }
-        else if (b.k == SDLK_MINUS){
-            t.set(f,std::string(t.get()+"-").c_str());
+        if (b.k != SDLK_RETURN){
+            t.set(f, std::string(firstnum+modst+secondnum).c_str());
         }
-        else if (b.k == SDLK_ASTERISK){
-            t.set(f,std::string(t.get()+"*").c_str());
-        }
-        else if (b.k == SDLK_SLASH){
-            t.set(f,std::string(t.get()+"/").c_str());
+        else {
+            if (!firstnum.empty()){
+                if (!(mod != (SDL_KeyCode)0 && secondnum.empty())){
+                    auto first = std::stof(firstnum);
+                    if (!secondnum.empty()){
+                        int second = std::stoi(secondnum);
+                        if (modst == "+"){
+                            std::cout << first+second << "\n";
+                        }
+                        else if (modst == "-"){
+                            std::cout << first-second << "\n";
+                        }
+                        else if (modst == "*"){
+                            std::cout << first*second << "\n";
+                        }
+                        else if (modst == "/"){
+                            if (second){
+                                std::cout << std::format("{:.3f}",first/second) << "\n";
+                            }
+                            else {
+                                std::cout << "Can't divide by 0\n";
+                            }
+                        }
+                    }
+                    else {
+                        std::cout << first << "\n";
+                    }
+                    
+                }
+            }
         }
     }
     public:
@@ -120,37 +167,68 @@ class calculator{
             b_equals.i.r=equals.i.r;
         }
         void update(cFont& f){
+            if (cKIsPr(SDLK_c)){
+                if (!firstnum.empty()){
+                    s.play();
+                    t.set(f," ");
+                    firstnum="";
+                    secondnum="";
+                    modst="";
+                    mod=(SDL_KeyCode)0;
+                }
+            }
             SDL_Rect mouse = {cMGetX(),cMGetY(),1,1};
             bool shift = cKIsDo(SDLK_LSHIFT) || cKIsDo(SDLK_RSHIFT);
             for (auto& i : nums){
                 if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (!shift && cKIsPr(i.k))){
-                    s.play();
                     onPress(f,i);
                 }
             }
             for (auto& i : operations){
                 if (i.k==SDLK_EQUALS){
                     if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (shift && cKIsPr(i.k))){
-                        s.play();
                         onPress(f,i);
                     }
                 }
                 else if (i.k==SDLK_ASTERISK){
                     if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (shift && cKIsPr(SDLK_8))){
-                        s.play();
                         onPress(f,i);
                     }
                 }
                 else {
                     if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (!shift && cKIsPr(i.k))){
-                        s.play();
                         onPress(f,i);
                     }
                 }
             }
             if ((SDL_HasIntersection(&equals.i.r, &mouse) && cMIsPr(1))  || cKIsPr(equals.k)){
-                s.play();
                 onPress(f,equals);
+            }
+
+            if (cKIsPr(SDLK_BACKSPACE)){
+                bool changed=false;
+                if (!secondnum.empty()){
+                    secondnum=secondnum.substr(0,secondnum.size()-1);
+                    changed=true;
+                }
+                else if (!modst.empty()){
+                    modst="";
+                    mod=(SDL_KeyCode)0;
+                    changed=true;
+                }
+                else if (!firstnum.empty()){
+                    firstnum=firstnum.substr(0,firstnum.size()-1);
+                    changed=true;
+                }
+                if (changed){
+                    s.play();
+                    if (firstnum.empty()){
+                        t.set(f," ");
+                    }
+                    else {
+                        t.set(f, std::string(firstnum+modst+secondnum).c_str());
+                    }
+                }
             }
         }
         void draw(){
@@ -159,7 +237,7 @@ class calculator{
             SDL_Rect mouse = {cMGetX(),cMGetY(),1,1};
             for (int i=0;i<10;i++){
                 b_nums[i].i.r=nums[i].i.r;
-                if (SDL_HasIntersection(&mouse, &nums[i].i.r)){
+                if (SDL_HasIntersection(&mouse, &nums[i].i.r) || cKIsPr(nums[i].k)){
                     b_nums[i].i.draw();
                 }
                 else {
@@ -168,7 +246,7 @@ class calculator{
             }
             for (int i=0;i<4;i++){
                 b_operations[i].i.r=operations[i].i.r;
-                if (SDL_HasIntersection(&mouse, &operations[i].i.r)){
+                if (SDL_HasIntersection(&mouse, &operations[i].i.r) || cKIsPr(operations[i].k)){
                     b_operations[i].i.draw();
                 }
                 else {
@@ -176,7 +254,7 @@ class calculator{
                 }
             }
             b_equals.i.r=equals.i.r;
-            if (SDL_HasIntersection(&mouse, &equals.i.r)){
+            if (SDL_HasIntersection(&mouse, &equals.i.r) || cKIsPr(equals.k)){
                 b_equals.i.draw();
             }
             else {
