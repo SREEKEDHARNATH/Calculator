@@ -176,7 +176,7 @@ void cText::set(cFont& f,const char* t,SDL_Color color){
     r=i.r;
     txt=t;
     if (r.w > cGetW() || r.h > cGetH()){
-        #ifdef WARN
+        #ifdef TWARN
         std::cerr << "Text overlaps screen boundaries\n";
         #endif
     }

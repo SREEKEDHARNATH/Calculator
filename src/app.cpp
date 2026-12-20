@@ -28,7 +28,7 @@ struct button{
 };
 class calculator{
     cSound s;
-    cText t;
+    cText t,vol;
     cImage calc;
     button nums[10];
     button operations[4];
@@ -41,6 +41,7 @@ class calculator{
     std::string firstnum,secondnum,modst;
     SDL_KeyCode mod=(SDL_KeyCode)0;
 
+    std::vector<cText> history;
     void onPress(cFont& f,button& b){
         s.play();
         if (b.k >= SDLK_0 && b.k <= SDLK_9){
@@ -100,8 +101,12 @@ class calculator{
                     auto tt = t.get();
                     if (tt.find("=") == tt.npos){
                         auto ans = std::string(firstnum+modst+secondnum+" = "+st);
+                        history.emplace_back(f,ans.c_str());
                         t.set(f,ans.c_str());
                         std::cout << "Answer:- " << ans << "\n";
+                        if (history.size()==15){
+                            history.pop_back();
+                        }
                     }
                     
                 }
@@ -186,6 +191,37 @@ class calculator{
         }
         void update(cFont& f){
             bool ctrl = cKIsDo(SDLK_LCTRL) || cKIsDo(SDLK_RCTRL);
+            bool shift = cKIsDo(SDLK_LSHIFT) || cKIsDo(SDLK_RSHIFT);
+            static int oldvol=100;
+            if (cKIsPr(SDLK_m)){
+                static bool mute = false;
+                mute = !mute;
+                if (mute){
+                    oldvol=s.vol;
+                    s.setVol(0);
+                    vol.set(f, std::format("Volume:- {}", 0).c_str());
+                }
+                else {
+                    s.setVol(oldvol);
+                    vol.set(f, std::format("Volume:- {}", oldvol).c_str());
+                }
+            }
+            if (cKIsPr(SDLK_UP)){
+                oldvol+=(ctrl ? 10 : (shift ? 5 : 1));
+                if (oldvol > 100){
+                    oldvol=100;
+                }
+                s.setVol(oldvol);
+                vol.set(f, std::format("Volume:- {}", oldvol).c_str());
+            }
+            if (cKIsPr(SDLK_DOWN)){
+                oldvol-=(ctrl ? 10 : (shift ? 5 : 1));
+                if (oldvol < 0){
+                    oldvol=0;
+                }
+                s.setVol(oldvol);
+                vol.set(f, std::format("Volume:- {}", oldvol).c_str());
+            }
             if ((!ctrl && cKIsPr(SDLK_c)) || (ctrl && cKIsPr(SDLK_BACKSPACE))){
                 if (!firstnum.empty()){
                     s.play();
@@ -193,7 +229,6 @@ class calculator{
                 }
             }
             SDL_Rect mouse = cMGetRect();
-            bool shift = cKIsDo(SDLK_LSHIFT) || cKIsDo(SDLK_RSHIFT);
             for (auto& i : nums){
                 if ((SDL_HasIntersection(&i.i.r, &mouse) && cMIsPr(1)) || (!shift && cKIsPr(i.k))){
                     onPress(f,i);
@@ -264,33 +299,47 @@ class calculator{
             }
         }
         void draw(){
-            calc.draw();
-            t.draw();
-            SDL_Rect mouse = cMGetRect();
-            for (int i=0;i<10;i++){
-                b_nums[i].i.r=nums[i].i.r;
-                if (SDL_HasIntersection(&mouse, &nums[i].i.r) || cKIsPr(nums[i].k)){
-                    b_nums[i].i.draw();
-                }
-                else {
-                    nums[i].i.draw();
-                }
+            if (cKIsPr(SDLK_DELETE)){
+                history.pop_back();
             }
-            for (int i=0;i<4;i++){
-                b_operations[i].i.r=operations[i].i.r;
-                if (SDL_HasIntersection(&mouse, &operations[i].i.r) || cKIsPr(operations[i].k)){
-                    b_operations[i].i.draw();
+            if (cKIsDo(SDLK_h)){
+                int h=0;
+                for (auto& ttt : history){
+                    ttt.r.y=h+10;
+                    ttt.draw();
+                    h+=ttt.r.h;
                 }
-                else {
-                    operations[i].i.draw();
-                }
-            }
-            b_equals.i.r=equals.i.r;
-            if (SDL_HasIntersection(&mouse, &equals.i.r) || cKIsPr(equals.k)){
-                b_equals.i.draw();
             }
             else {
-                equals.i.draw();
+                calc.draw();
+                vol.draw();
+                t.draw();
+                SDL_Rect mouse = cMGetRect();
+                for (int i=0;i<10;i++){
+                    b_nums[i].i.r=nums[i].i.r;
+                    if (SDL_HasIntersection(&mouse, &nums[i].i.r) || cKIsPr(nums[i].k)){
+                        b_nums[i].i.draw();
+                    }
+                    else {
+                        nums[i].i.draw();
+                    }
+                }
+                for (int i=0;i<4;i++){
+                    b_operations[i].i.r=operations[i].i.r;
+                    if (SDL_HasIntersection(&mouse, &operations[i].i.r) || cKIsPr(operations[i].k)){
+                        b_operations[i].i.draw();
+                    }
+                    else {
+                        operations[i].i.draw();
+                    }
+                }
+                b_equals.i.r=equals.i.r;
+                if (SDL_HasIntersection(&mouse, &equals.i.r) || cKIsPr(equals.k)){
+                    b_equals.i.draw();
+                }
+                else {
+                    equals.i.draw();
+                }
             }
         }
 };
@@ -356,11 +405,15 @@ void cRun(){
         if (SDL_HasIntersection(&mouse, &shutdown.r) && cMIsPr(1)){
             running = false;
         }
-        calc.update(f);
         SDL_RenderClear(renderer);
+        if (!cKIsDo(SDLK_h)){
+            calc.update(f);
+        }
         calc.draw();
-        shutdown.draw();
-        time.draw();
+        if (!cKIsDo(SDLK_h)){
+            shutdown.draw();
+            time.draw();
+        }
         SDL_RenderPresent(renderer);
 
         cKU();
