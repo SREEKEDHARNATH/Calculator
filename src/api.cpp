@@ -1,5 +1,6 @@
 #include "api.hpp"
 #include "SDL_image.h"
+#include "SDL_mixer.h"
 #include "SDL_pixels.h"
 #include "SDL_render.h"
 #include "SDL_surface.h"
@@ -159,4 +160,44 @@ void cText::draw(){
 }
 std::string cText::get(){
     return txt;
+}
+
+cSound::cSound(){
+
+}
+cSound::cSound(const char* name){
+    set(name);
+}
+void cSound::set(const char* name){
+    auto m = Mix_LoadWAV(name);
+    if (!m){
+        std::cerr << Mix_GetError() << "\n";
+        return;
+    }
+    auto mu = Mix_LoadMUS(name);
+    if (mu){
+        if (Mix_MusicDuration(mu) > 30){
+            std::cerr << "Too much length for sound this is not recommended\n";
+        }
+        Mix_FreeMusic(mu);
+    }
+    ptr.reset(m,Mix_FreeChunk);
+}
+void cSound::play(){
+    if (get().get()){
+        Mix_PlayChannel(-1, get().get(), false);
+    }
+}
+void cSound::setVol(int v){
+    if (get().get()){
+        if (v >= 0 && v <= 100){
+            if (v != vol){
+                vol=v;
+                Mix_VolumeChunk(get().get(), vol);
+            }
+        }
+    }
+}
+std::shared_ptr<Mix_Chunk> cSound::get(){
+    return ptr;
 }

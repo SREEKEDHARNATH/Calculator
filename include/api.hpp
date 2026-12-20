@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SDL_mixer.h"
 #include "SDL_pixels.h"
 #include "SDL_render.h"
 #include "SDL_ttf.h"
@@ -40,4 +41,16 @@ class cText{
         void set(cFont& f,const char* t,SDL_Color color={255,255,255,255});
         void draw();
         std::string get();
+};
+
+class cSound{
+    std::shared_ptr<Mix_Chunk> ptr;
+    public:
+        int vol=100;
+        cSound();
+        cSound(const char* name);
+        void set(const char* name);
+        void play();
+        void setVol(int v);
+        std::shared_ptr<Mix_Chunk> get();
 };

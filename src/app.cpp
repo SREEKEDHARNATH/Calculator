@@ -22,10 +22,11 @@ void cRun(){
 
     cFont f("assets/fonts/font.ttf");
     cText t(f,"Hello");
+    cSound s("assets/sounds/click.mp3");
     SDL_Event e;
     bool running=true;
     SDL_ShowWindow(window);
-
+    s.play();
     while (running){
         while (SDL_PollEvent(&e)){
             switch (e.type){
