@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SDL_pixels.h"
 #include "SDL_render.h"
 #include "SDL_ttf.h"
 #include <memory>
@@ -14,7 +15,7 @@ class cImage{
         void set(const char* name,bool autoS=true);
         void set(Uint8 re,Uint8 g,Uint8 b,bool autoS=true);
         void set(SDL_Texture* t,bool autoS=true);
-        void autoset();
+        void autoset(bool nocout=false);
         void draw();
 
         std::shared_ptr<SDL_Texture> get();
@@ -27,4 +28,16 @@ class cFont{
         cFont(const char* name,int ptsize=32);
         void set(const char* name,int ptsize=32);
         std::shared_ptr<TTF_Font> get();
+};
+
+class cText{
+    std::string txt;
+    cImage i;
+    public:
+        SDL_Rect r={0,0,0,0};
+        cText();
+        cText(cFont& f,const char* t,SDL_Color color={255,255,255,255});
+        void set(cFont& f,const char* t,SDL_Color color={255,255,255,255});
+        void draw();
+        std::string get();
 };

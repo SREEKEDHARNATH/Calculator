@@ -64,9 +64,14 @@ void cImage::set(SDL_Texture* t,bool autoS){
         }
     }
 }
-void cImage::autoset(){
+void cImage::autoset(bool nocout){
     if (get().get()){
         SDL_QueryTexture(get().get(), NULL,NULL,&r.w,&r.h);
+        if (!nocout){
+            if (r.w > cGetW() || r.h > cGetH()){
+                std::cerr << "Image overlaps screen boundaries\n";
+            }
+        }
     }
 }
 void cImage::draw(){
@@ -90,6 +95,10 @@ cFont::cFont(const char* name,int ptsize){
     set(name,ptsize);
 }
 void cFont::set(const char* name,int ptsize){
+    if (ptsize < 1){
+        std::cerr << "Font size cannot be 0 or negative\n";
+        return;
+    }
     auto f = TTF_OpenFont(name, ptsize);
 
     if (!f){
@@ -101,4 +110,53 @@ void cFont::set(const char* name,int ptsize){
 }
 std::shared_ptr<TTF_Font> cFont::get(){
     return ptr;
+}
+
+cText::cText(){
+
+}
+cText::cText(cFont& f,const char* t,SDL_Color color){
+    set(f,t,color);
+}
+void cText::set(cFont& f,const char* t,SDL_Color color){
+    if (!f.get().get()){
+        std::cerr << "Invalid font\n";
+        return;
+    }
+    auto st = std::string(t);
+    if (st.empty()){
+        std::cerr << "Text Can't be empty\n";
+        return;
+    }
+    for (auto s : {'\a','\b','\f','\n','\r','\t','\v'}){
+        if (st.find(s) != st.npos){
+            std::cerr << "Text contains \\ sequences so it will not render correctly\n";
+            break;
+        }
+    }
+    auto surf = TTF_RenderUTF8_Blended(f.get().get(), t, color);
+    if (!surf){
+        std::cerr << TTF_GetError() << "\n";
+        return;
+    }
+    auto tex = SDL_CreateTextureFromSurface(cGetRenderer(), surf);
+    SDL_FreeSurface(surf);
+    if (!tex){
+        std::cerr << SDL_GetError() << "\n";
+        return;
+    }
+    i.set(tex,false);
+    i.autoset(true);
+    r=i.r;
+    txt=t;
+    if (r.w > cGetW() || r.h > cGetH()){
+        std::cerr << "Text overlaps screen boundaries\n";
+    }
+}
+void cText::draw(){
+    i.r=r;
+    i.draw();
+}
+std::string cText::get(){
+    return txt;
 }

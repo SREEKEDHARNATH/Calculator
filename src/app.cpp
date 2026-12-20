@@ -20,8 +20,8 @@ void cRun(){
         return;
     }
 
-    cFont font("assets/fonts/font.ttf");
-    cImage img(255,0,0);
+    cFont f("assets/fonts/font.ttf");
+    cText t(f,"Hello");
     SDL_Event e;
     bool running=true;
     SDL_ShowWindow(window);
@@ -54,7 +54,7 @@ void cRun(){
         }
         
         SDL_RenderClear(renderer);
-        img.draw();
+        t.draw();
         SDL_RenderPresent(renderer);
 
         cKU();
