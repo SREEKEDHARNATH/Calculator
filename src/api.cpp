@@ -4,6 +4,7 @@
 #include "SDL_pixels.h"
 #include "SDL_render.h"
 #include "SDL_surface.h"
+#include "SDL_timer.h"
 #include "SDL_ttf.h"
 #include "app.hpp"
 #include <iostream>
@@ -185,7 +186,10 @@ void cSound::set(const char* name){
 }
 void cSound::play(){
     if (get().get()){
-        Mix_PlayChannel(-1, get().get(), false);
+        if (((float)(SDL_GetTicks64()-start) > wait*1000)){
+            Mix_PlayChannel(-1, get().get(), false);
+            start=SDL_GetTicks64();
+        }
     }
 }
 void cSound::setVol(int v){
