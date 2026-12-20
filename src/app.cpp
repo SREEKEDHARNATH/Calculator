@@ -10,8 +10,11 @@
 #include "SDL_video.h"
 #include "api.hpp"
 #include "listeners.hpp"
+#include <algorithm>
 #include <chrono>
 #include <ctime>
+#include <exception>
+#include <fstream>
 #include <iostream>
 #include "SDL_image.h"
 #include "SDL_ttf.h"
@@ -27,7 +30,6 @@ struct button{
     cImage i;
 };
 class calculator{
-    cSound s;
     cText t,vol;
     cImage calc;
     button nums[10];
@@ -121,6 +123,7 @@ class calculator{
         mod=(SDL_KeyCode)0;
     }
     public:
+        cSound s;
         calculator(){
             t.r.x=20;
             t.r.y=200;
@@ -192,7 +195,7 @@ class calculator{
         void update(cFont& f){
             bool ctrl = cKIsDo(SDLK_LCTRL) || cKIsDo(SDLK_RCTRL);
             bool shift = cKIsDo(SDLK_LSHIFT) || cKIsDo(SDLK_RSHIFT);
-            static int oldvol=100;
+            static int oldvol=s.vol;
             if (cKIsPr(SDLK_m)){
                 static bool mute = false;
                 mute = !mute;
@@ -221,6 +224,15 @@ class calculator{
                 }
                 s.setVol(oldvol);
                 vol.set(f, std::format("Volume:- {}", oldvol).c_str());
+            }
+            if (ctrl && cKIsPr(SDLK_s)){
+                std::ofstream o("history.txt",std::ios::ios_base::trunc);
+                if (o.is_open()){
+                    for (auto& sss : history){
+                        o << sss.get() << "\n";
+                    }
+                    o.close();
+                }
             }
             if ((!ctrl && cKIsPr(SDLK_c)) || (ctrl && cKIsPr(SDLK_BACKSPACE))){
                 if (!firstnum.empty()){
@@ -368,6 +380,18 @@ void cRun(){
     time.r.x=10;
 
     Uint64 start=SDL_GetTicks64();
+    std::ifstream i("conf.txt");
+    if (i.is_open()){
+        std::string line;
+        while (i >> line) {
+            auto pos = line.find("vol=");
+            if (pos != line.npos){
+                calc.s.setVol(std::stoi(line.substr(pos+4,line.size())));
+                break;
+            }
+        }
+        i.close();
+    }
     SDL_ShowWindow(window);
     
     while (running){
@@ -419,6 +443,12 @@ void cRun(){
         cKU();
         cMU();
         SDL_Delay(16);
+    }
+
+    std::ofstream o("conf.txt",std::ios::ios_base::trunc);
+    if (o.is_open()){
+        o << "vol=" << calc.s.vol;
+        o.close();
     }
 }
 

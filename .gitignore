@@ -2,3 +2,5 @@
 /.vscode/
 /AppDir/
 /*.AppImage
+/*.log
+/*.txt
